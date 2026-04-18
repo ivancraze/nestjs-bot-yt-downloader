@@ -5,6 +5,8 @@ import { DOWNLOAD_QUEUE, DownloadFormat } from '../downloader/downloader.constan
 
 @Injectable()
 export class BotService {
+  private readonly urlStore = new Map<string, string>();
+
   constructor(
     @InjectQueue(DOWNLOAD_QUEUE) private readonly downloadQueue: Queue,
   ) {}
@@ -16,6 +18,16 @@ export class BotService {
     } catch {
       return false;
     }
+  }
+
+  storeUrl(url: string): string {
+    const key = Math.random().toString(36).slice(2, 10);
+    this.urlStore.set(key, url);
+    return key;
+  }
+
+  resolveUrl(key: string): string | undefined {
+    return this.urlStore.get(key);
   }
 
   async enqueueDownload(

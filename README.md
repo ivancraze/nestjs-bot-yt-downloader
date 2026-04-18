@@ -71,10 +71,24 @@ docker-compose up -d
 
 Токен бота получить у [@BotFather](https://t.me/BotFather) в Telegram.
 
+### Пересборка после изменений
+
+```bash
+docker-compose up -d --build
+```
+
 ### Остановить
 
 ```bash
 docker-compose down
+```
+
+### Разработка с hot-reload в контейнере
+
+Запускает бота с `nest start --watch` — при изменении `.ts` файлов автоматически перекомпилирует и перезапускает:
+
+```bash
+BOT_TOKEN=your_telegram_bot_token docker-compose --profile dev up bot-dev
 ```
 
 ---

@@ -24,21 +24,28 @@ export class BotUpdate {
       return;
     }
 
+    const key = this.botService.storeUrl(text);
     await ctx.reply(
       'Выбери формат:\n\n⚠️ Максимальный размер файла — 50 MB.',
       Markup.inlineKeyboard([
-        Markup.button.callback('🎬 Видео', `dl:video:${text}`),
-        Markup.button.callback('🎵 Аудио (MP3)', `dl:audio:${text}`),
+        Markup.button.callback('🎬 Видео', `dl:video:${key}`),
+        Markup.button.callback('🎵 Аудио (MP3)', `dl:audio:${key}`),
       ]),
     );
   }
 
-  @Action(/^dl:(video|audio):(.+)$/)
+  @Action(/^dl:(video|audio):(\w+)$/)
   async onFormatSelected(ctx: Context): Promise<void> {
     const callbackQuery = ctx.callbackQuery as { data: string };
-    const [, format, url] = callbackQuery.data.match(/^dl:(video|audio):(.+)$/) ?? [];
+    const [, format, key] = callbackQuery.data.match(/^dl:(video|audio):(\w+)$/) ?? [];
 
-    if (!format || !url) return;
+    if (!format || !key) return;
+
+    const url = this.botService.resolveUrl(key);
+    if (!url) {
+      await ctx.answerCbQuery('Ссылка устарела, отправь её заново.');
+      return;
+    }
 
     await ctx.answerCbQuery();
     await ctx.editMessageText('⏳ Скачиваю, подожди...');

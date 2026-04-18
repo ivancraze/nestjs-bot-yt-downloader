@@ -17,5 +17,22 @@ services:
       - redis
     restart: unless-stopped
 
+  bot-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    environment:
+      - BOT_TOKEN=${BOT_TOKEN}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DOWNLOAD_DIR=/tmp/downloads
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - redis
+    profiles:
+      - dev
+
 volumes:
   redis_data:
