@@ -38,9 +38,12 @@ export class DownloaderProcessor extends WorkerHost {
       }
     } catch (err) {
       this.logger.error(`Download failed for ${url}: ${err}`);
+      const isTooBig = err?.message?.includes('413') || err?.message?.includes('Request Entity Too Large');
       await this.bot.telegram.sendMessage(
         chatId,
-        '❌ Не удалось скачать файл. Проверь ссылку и попробуй снова.',
+        isTooBig
+          ? '❌ Файл слишком большой для отправки через Telegram (лимит 50 MB). Попробуй другое видео.'
+          : '❌ Не удалось скачать файл. Проверь ссылку и попробуй снова.',
       );
       throw err;
     } finally {

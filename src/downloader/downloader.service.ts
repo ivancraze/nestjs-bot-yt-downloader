@@ -22,20 +22,28 @@ export class DownloaderService { çç
   }
 
   async download(url: string, format: DownloadFormat): Promise<string> {
-    const filename = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const suffix = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const ext = format === 'audio' ? 'mp3' : 'mp4';
-    const outputPath = path.join(this.downloadDir, `${filename}.${ext}`);
+    const outputTemplate = path.join(this.downloadDir, `%(title)s_${suffix}.${ext}`);
 
-    this.logger.log(`Downloading ${format} from ${url} → ${outputPath}`);
+    this.logger.log(`Downloading ${format} from ${url}`);
+
+    const videoFormat = [
+      'bestvideo[ext=mp4][height<=1080][filesize<45M]+bestaudio[ext=m4a]',
+      'bestvideo[ext=mp4][height<=720][filesize<45M]+bestaudio[ext=m4a]',
+      'bestvideo[ext=mp4][height<=480][filesize<45M]+bestaudio[ext=m4a]',
+      'best[ext=mp4][filesize<45M]',
+      'best[filesize<45M]',
+    ].join('/');
 
     const args =
       format === 'audio'
-        ? ['-x', '--audio-format', 'mp3', '-o', outputPath, url]
-        : ['-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best', '--merge-output-format', 'mp4', '-o', outputPath, url];
+        ? ['-x', '--audio-format', 'mp3', '--max-filesize', '45M', '--restrict-filenames', '-o', outputTemplate, url]
+        : ['-f', videoFormat, '--merge-output-format', 'mp4', '--restrict-filenames', '-o', outputTemplate, url];
 
     try {
       const { stdout, stderr } = await execFileAsync('yt-dlp', args, {
-        maxBuffer: 100 * 1024 * 1024, // 100MB буфер
+        maxBuffer: 100 * 1024 * 1024,
       });
       this.logger.log(`yt-dlp stdout: ${stdout}`);
       if (stderr) this.logger.warn(`yt-dlp stderr: ${stderr}`);
@@ -45,11 +53,13 @@ export class DownloaderService { çç
       throw err;
     }
 
-    if (!fs.existsSync(outputPath)) {
-      throw new Error(`File not found after download: ${outputPath}`);
+    // yt-dlp подставляет реальное название — ищем файл по суффиксу
+    const files = fs.readdirSync(this.downloadDir).filter(f => f.includes(suffix));
+    if (files.length === 0) {
+      throw new Error(`File not found after download (suffix: ${suffix})`);
     }
 
-    return outputPath;
+    return path.join(this.downloadDir, files[0]);
   }
 
   deleteFile(filePath: string): void {

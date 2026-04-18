@@ -10,7 +10,7 @@ export class BotUpdate {
   @Start()
   async onStart(ctx: Context): Promise<void> {
     await ctx.reply(
-      'Привет! Отправь мне ссылку на видео (YouTube, Instagram, TikTok и др.), и я скачаю его для тебя.',
+      'Привет! Отправь мне ссылку на видео (YouTube, Instagram, TikTok и др.), и я скачаю его для тебя.\n\n⚠️ Максимальный размер файла — 50 MB. Более тяжёлые видео недоступны из-за ограничений Telegram.',
     );
   }
 
@@ -25,7 +25,7 @@ export class BotUpdate {
     }
 
     await ctx.reply(
-      'Выбери формат:',
+      'Выбери формат:\n\n⚠️ Максимальный размер файла — 50 MB.',
       Markup.inlineKeyboard([
         Markup.button.callback('🎬 Видео', `dl:video:${text}`),
         Markup.button.callback('🎵 Аудио (MP3)', `dl:audio:${text}`),
