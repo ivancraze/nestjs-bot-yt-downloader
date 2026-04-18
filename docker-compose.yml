@@ -3,10 +3,19 @@ version: '3.8'
 services:
   redis:
     image: redis:7-alpine
-    ports:
-      - '6379:6379'
     volumes:
       - redis_data:/data
+
+  bot:
+    build: .
+    environment:
+      - BOT_TOKEN=${BOT_TOKEN}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DOWNLOAD_DIR=/tmp/downloads
+    depends_on:
+      - redis
+    restart: unless-stopped
 
 volumes:
   redis_data:

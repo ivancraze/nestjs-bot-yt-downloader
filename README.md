@@ -20,6 +20,12 @@ Telegram-бот для скачивания видео и аудио по ссы
 
 ## Требования
 
+### Для запуска через Docker (рекомендуется)
+
+- Docker + Docker Compose
+
+### Для локального запуска
+
 - Node.js 18+
 - Docker (для Redis)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp)
@@ -38,6 +44,40 @@ sudo apt install ffmpeg
 sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
 sudo chmod a+rx /usr/local/bin/yt-dlp
 ```
+
+## Запуск через Docker
+
+Самый простой способ — всё необходимое (бот, Redis, ffmpeg, yt-dlp) поднимается одной командой.
+
+### 1. Клонировать репозиторий
+
+```bash
+git clone <repo-url>
+cd bot-downloader
+```
+
+### 2. Запустить
+
+```bash
+BOT_TOKEN=your_telegram_bot_token docker-compose up -d
+```
+
+Или через `.env` файл:
+
+```bash
+echo "BOT_TOKEN=your_telegram_bot_token" > .env
+docker-compose up -d
+```
+
+Токен бота получить у [@BotFather](https://t.me/BotFather) в Telegram.
+
+### Остановить
+
+```bash
+docker-compose down
+```
+
+---
 
 ## Запуск локально
 
