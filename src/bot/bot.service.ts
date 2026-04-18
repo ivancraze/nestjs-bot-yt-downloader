@@ -6,6 +6,7 @@ import { DOWNLOAD_QUEUE, DownloadFormat } from '../downloader/downloader.constan
 @Injectable()
 export class BotService {
   private readonly urlStore = new Map<string, string>();
+  private readonly URL_TTL_MS = 10 * 60 * 1000; // 10 минут
 
   constructor(
     @InjectQueue(DOWNLOAD_QUEUE) private readonly downloadQueue: Queue,
@@ -23,6 +24,7 @@ export class BotService {
   storeUrl(url: string): string {
     const key = Math.random().toString(36).slice(2, 10);
     this.urlStore.set(key, url);
+    setTimeout(() => this.urlStore.delete(key), this.URL_TTL_MS);
     return key;
   }
 

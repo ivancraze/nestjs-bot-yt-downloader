@@ -9,7 +9,7 @@ import { DownloadFormat } from './downloader.constants';
 const execFileAsync = promisify(execFile);
 
 @Injectable()
-export class DownloaderService { çç
+export class DownloaderService {
   private readonly logger = new Logger(DownloaderService.name);
   private readonly downloadDir: string;
 
