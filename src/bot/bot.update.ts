@@ -1,14 +1,26 @@
-import { Update, Start, On, Action } from 'nestjs-telegraf';
+import { Update, Start, On, Action, Command } from 'nestjs-telegraf';
 import { Context, Markup } from 'telegraf';
 import { BotService } from './bot.service';
+import { UsersService } from '../users/users.service';
 import { DownloadFormat } from '../downloader/downloader.constants';
+import { ConfigService } from '@nestjs/config';
 
 @Update()
 export class BotUpdate {
-  constructor(private readonly botService: BotService) {}
+  private readonly adminChatId: number;
+
+  constructor(
+    private readonly botService: BotService,
+    private readonly usersService: UsersService,
+    private readonly config: ConfigService,
+  ) {
+    const raw = this.config.get<string>('ADMIN_CHAT_ID');
+    this.adminChatId = raw ? Number(raw) : NaN;
+  }
 
   @Start()
   async onStart(ctx: Context): Promise<void> {
+    await this.usersService.upsert(ctx);
     await ctx.reply(
       'Привет! Отправь мне ссылку на видео (YouTube, Instagram, TikTok и др.), и я скачаю его для тебя.\n\n⚠️ Максимальный размер файла — 50 MB. Более тяжёлые видео недоступны из-за ограничений Telegram.',
     );
@@ -19,10 +31,14 @@ export class BotUpdate {
     const message = ctx.message as { text: string };
     const text = message?.text?.trim();
 
-    if (!text || !this.botService.isUrl(text)) {
+    if (!text || text.startsWith('/')) return;
+
+    if (!this.botService.isUrl(text)) {
       await ctx.reply('Пожалуйста, отправь корректную ссылку.');
       return;
     }
+
+    await this.usersService.upsert(ctx);
 
     const key = this.botService.storeUrl(text);
     await ctx.reply(
@@ -58,5 +74,41 @@ export class BotUpdate {
       url,
       format as DownloadFormat,
     );
+  }
+
+  @Command('stats')
+  async onStats(ctx: Context): Promise<void> {
+    console.log('onStats called, chatId:', ctx.chat?.id, 'adminChatId:', this.adminChatId);
+    if (isNaN(this.adminChatId) || ctx.chat?.id !== this.adminChatId) return;
+
+    const count = await this.usersService.count();
+    await ctx.reply(`👥 Пользователей: ${count}`);
+  }
+
+  @Command('broadcast')
+  async onBroadcast(ctx: Context): Promise<void> {
+    if (isNaN(this.adminChatId) || ctx.chat?.id !== this.adminChatId) return;
+
+    const message = ctx.message as { text: string };
+    const text = message?.text?.replace(/^\/broadcast(@\w+)?/, '').trim();
+
+    if (!text) {
+      await ctx.reply('Использование: /broadcast <текст сообщения>');
+      return;
+    }
+
+    const users = await this.usersService.findAll();
+    let sent = 0;
+
+    for (const user of users) {
+      try {
+        await ctx.telegram.sendMessage(user.id, text);
+        sent++;
+      } catch {
+        // пользователь заблокировал бота — пропускаем
+      }
+    }
+
+    await ctx.reply(`✅ Рассылка отправлена ${sent} из ${users.length} пользователей`);
   }
 }

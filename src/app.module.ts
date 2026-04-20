@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
 import { BotModule } from './bot/bot.module';
 import { DownloaderModule } from './downloader/downloader.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { DownloaderModule } from './downloader/downloader.module';
     }),
     BotModule,
     DownloaderModule,
+    UsersModule,
   ],
 })
 export class AppModule {}

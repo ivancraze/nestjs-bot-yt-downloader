@@ -5,6 +5,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { BotUpdate } from './bot.update';
 import { BotService } from './bot.service';
 import { DOWNLOAD_QUEUE } from '../downloader/downloader.constants';
+import { UsersModule } from '../users/users.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { DOWNLOAD_QUEUE } from '../downloader/downloader.constants';
       }),
     }),
     BullModule.registerQueue({ name: DOWNLOAD_QUEUE }),
+    UsersModule,
   ],
   providers: [BotUpdate, BotService],
 })
