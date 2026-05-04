@@ -22,7 +22,7 @@ export class BotUpdate {
   async onStart(ctx: Context): Promise<void> {
     await this.usersService.upsert(ctx);
     await ctx.reply(
-      'Привет! Отправь мне ссылку на видео (YouTube, Instagram, TikTok и др.), и я скачаю его для тебя.\n\n⚠️ Максимальный размер файла — 50 MB. Более тяжёлые видео недоступны из-за ограничений Telegram.',
+      'Привет! Отправь мне ссылку на видео (YouTube, Instagram, TikTok и др.), и я скачаю его для тебя.',
     );
   }
 
@@ -42,7 +42,7 @@ export class BotUpdate {
 
     const key = this.botService.storeUrl(text);
     await ctx.reply(
-      'Выбери формат:\n\n⚠️ Максимальный размер файла — 50 MB.',
+      'Выбери формат:',
       Markup.inlineKeyboard([
         Markup.button.callback('🎬 Видео', `dl:video:${key}`),
         Markup.button.callback('🎵 Аудио (MP3)', `dl:audio:${key}`),

@@ -3,8 +3,14 @@ import { Logger } from '@nestjs/common';
 import { InjectBot } from 'nestjs-telegraf';
 import { Telegraf } from 'telegraf';
 import { Job } from 'bullmq';
+import * as fs from 'fs';
+import * as path from 'path';
+import { ConfigService } from '@nestjs/config';
 import { DownloaderService } from './downloader.service';
 import { DOWNLOAD_QUEUE, DownloadFormat } from './downloader.constants';
+
+const TELEGRAM_LIMIT = 50 * 1024 * 1024;
+const LINK_TTL_MS = 60 * 60 * 1000; // 1 час
 
 interface DownloadJobData {
   chatId: number;
@@ -15,12 +21,15 @@ interface DownloadJobData {
 @Processor(DOWNLOAD_QUEUE)
 export class DownloaderProcessor extends WorkerHost {
   private readonly logger = new Logger(DownloaderProcessor.name);
+  private readonly publicUrl: string;
 
   constructor(
     private readonly downloaderService: DownloaderService,
+    private readonly config: ConfigService,
     @InjectBot() private readonly bot: Telegraf,
   ) {
     super();
+    this.publicUrl = this.config.get<string>('PUBLIC_URL', '');
   }
 
   async process(job: Job<DownloadJobData>): Promise<void> {
@@ -31,21 +40,37 @@ export class DownloaderProcessor extends WorkerHost {
     try {
       filePath = await this.downloaderService.download(url, format);
 
-      if (format === 'audio') {
-        await this.bot.telegram.sendAudio(chatId, { source: filePath});
+      const fileSize = fs.statSync(filePath).size;
+
+      if (fileSize <= TELEGRAM_LIMIT) {
+        if (format === 'audio') {
+          await this.bot.telegram.sendAudio(chatId, { source: filePath });
+        } else {
+          await this.bot.telegram.sendVideo(chatId, { source: filePath });
+        }
+        this.downloaderService.deleteFile(filePath);
+        filePath = null;
       } else {
-        await this.bot.telegram.sendVideo(chatId, { source: filePath });
+        if (!this.publicUrl) {
+          throw new Error('PUBLIC_URL not set, cannot serve large files');
+        }
+        const filename = path.basename(filePath);
+        const downloadUrl = `${this.publicUrl}/files/${encodeURIComponent(filename)}`;
+        const sizeMb = (fileSize / 1024 / 1024).toFixed(1);
+        await this.bot.telegram.sendMessage(
+          chatId,
+          `📦 Файл слишком большой для Telegram (${sizeMb} МБ).\n\n⬇️ Скачай по ссылке (доступна 1 час):\n${downloadUrl}`,
+        );
+        this.downloaderService.scheduleDelete(filePath, LINK_TTL_MS);
+        filePath = null;
       }
     } catch (err) {
       this.logger.error(`Download failed for ${url}: ${err}`);
       const isLastAttempt = job.attemptsMade >= (job.opts.attempts ?? 1);
       if (isLastAttempt) {
-        const isTooBig = err?.message?.includes('413') || err?.message?.includes('Request Entity Too Large');
         await this.bot.telegram.sendMessage(
           chatId,
-          isTooBig
-            ? '❌ Файл слишком большой для отправки через Telegram (лимит 50 MB). Попробуй другое видео.'
-            : '❌ Не удалось скачать файл. Проверь ссылку и попробуй снова.',
+          '❌ Не удалось скачать файл. Проверь ссылку и попробуй снова.',
         );
       }
       throw err;

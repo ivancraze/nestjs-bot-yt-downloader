@@ -29,16 +29,16 @@ export class DownloaderService {
     this.logger.log(`Downloading ${format} from ${url}`);
 
     const videoFormat = [
-      'bestvideo[ext=mp4][height<=1080][filesize<45M]+bestaudio[ext=m4a]',
-      'bestvideo[ext=mp4][height<=720][filesize<45M]+bestaudio[ext=m4a]',
-      'bestvideo[ext=mp4][height<=480][filesize<45M]+bestaudio[ext=m4a]',
-      'best[ext=mp4][filesize<45M]',
-      'best[filesize<45M]',
+      'bestvideo[ext=mp4][height<=1080]+bestaudio[ext=m4a]',
+      'bestvideo[ext=mp4][height<=720]+bestaudio[ext=m4a]',
+      'bestvideo[ext=mp4][height<=480]+bestaudio[ext=m4a]',
+      'best[ext=mp4]',
+      'best',
     ].join('/');
 
     const args =
       format === 'audio'
-        ? ['-x', '--audio-format', 'mp3', '--max-filesize', '45M', '--restrict-filenames', '-o', outputTemplate, url]
+        ? ['-x', '--audio-format', 'mp3', '--restrict-filenames', '-o', outputTemplate, url]
         : ['-f', videoFormat, '--merge-output-format', 'mp4', '--restrict-filenames', '-o', outputTemplate, url];
 
     try {
@@ -70,5 +70,9 @@ export class DownloaderService {
     } catch (err) {
       this.logger.warn(`Failed to delete file ${filePath}: ${err}`);
     }
+  }
+
+  scheduleDelete(filePath: string, delayMs: number): void {
+    setTimeout(() => this.deleteFile(filePath), delayMs);
   }
 }

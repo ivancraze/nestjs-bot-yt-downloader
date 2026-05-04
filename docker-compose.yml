@@ -15,6 +15,9 @@ services:
       - DOWNLOAD_DIR=/tmp/downloads
       - DATABASE_URL=file:./data/db.sqlite
       - ADMIN_CHAT_ID=${ADMIN_CHAT_ID}
+      - PUBLIC_URL=${PUBLIC_URL}
+    ports:
+      - '3000:3000'
     volumes:
       - ./data:/app/data
     depends_on:
@@ -32,6 +35,7 @@ services:
       - DOWNLOAD_DIR=/tmp/downloads
       - DATABASE_URL=file:./data/db.sqlite
       - ADMIN_CHAT_ID=${ADMIN_CHAT_ID}
+      - PUBLIC_URL=${PUBLIC_URL}
     volumes:
       - .:/app
       - /app/node_modules
